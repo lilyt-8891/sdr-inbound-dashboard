@@ -37,6 +37,7 @@ Read this before changing anything in this repository.
 - **Unqualified** = Lead/Contact status Unqualified and not followed up; excluded from the follow-up rate.
 - The Team view's **All inbounds** table hides anyone flagged Unqualified (approved by Lily, Nov 16, 2026). The totals/KPIs and the SDR view list are unchanged.
 - **SDR view tab** (approved by Lily, Nov 5, 2026): headline = % of workable inbounds followed up within 24 hrs (`SLA_HRS`), target 80% (`SLA_TARGET`). Counts only inbounds with an exact submission time, once 24 hrs have passed or they were followed up. Workable = inbounds minus unqualified. "Needs follow-up now" = workable with no outreach (goal 0). The SDR view's list (Inbounds) shows **every** inbound with a Status pill matching the Team view (approved by Lily, Nov 13, 2026); leads still needing follow-up sort first, oldest first. Defaults to the signed-in person's own leads (matched by name); Team view stays the first tab.
+- **Workable leads** (approved by Lily, Dec 9, 2026) = inbounds minus unqualified. Both tabs show this instead of total inbounds in the headline card/funnel and in the By owner / By form tables. Lists still show every inbound (SDR view) or non-unqualified inbounds (Team view table).
 - **Owner** = current Lead/Contact Owner; integration/system users show as Unassigned.
 
 ## Settings that need periodic review
