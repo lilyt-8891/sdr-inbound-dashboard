@@ -517,25 +517,25 @@ function render(){ if(!S.pds) return; const L=filtered(); const A=stats(L);
    ["Followed up",fmt(A.fu),`${pct(A.fu,A.rn)} · any call, email or meeting`,1],
    ["Connected",fmt(A.conn),`${pct(A.conn,A.rn)} · reached the person`,1],
    ["Meeting scheduled",fmt(A.mtg),`${pct(A.mtg,A.rn)} · meeting booked after the form`,1],
-   ["Unqualified",fmt(A.unq),`${pct(A.unq,A.n)} of inbounds · not counted against rate`],
+   ["Median hrs to follow-up",A.med==null?"—":A.med.toFixed(1),`${pct(A.w24,A.ex)} within 24h (exact-time inbounds)`],
    ["Not followed up",fmt(A.rn-A.fu),`${pct(A.rn-A.fu,A.rn)} · no outreach logged`],
-   ["Median hrs to follow-up",A.med==null?"—":A.med.toFixed(1),`${pct(A.w24,A.ex)} within 24h (exact-time inbounds)`]
+   ["Unqualified",fmt(A.unq),`${pct(A.unq,A.n)} of inbounds · not counted against rate`]
   ].map(([l,v,s,p])=>`<div class="kpi ${p?"pri":""}"><div class="l">${l}</div><div class="v">${v}</div><div class="n">${s}</div></div>`).join("");
   const g=new Map();L.forEach(p=>{const k=p.resp;if(!g.has(k))g.set(k,[]);g.get(k).push(p);});
-  table("tOwn",[{l:"Owner"},{l:"Workable leads",n:1},{l:"Followed up",n:1},{l:"Rate",n:1},{l:"Connected",n:1},{l:"Meetings",n:1},{l:"Not followed up",n:1},{l:"Unqualified",n:1},{l:"Median hrs",n:1}],
-   [...g.entries()].map(([o,v])=>{const a=stats(v);return[o,n(a.rn),n(a.fu),r(a.fu,a.rn),n(a.conn),n(a.mtg),n(a.rn-a.fu),n(a.unq),n(a.med)];}),{k:1});
+  table("tOwn",[{l:"Owner"},{l:"Workable leads",n:1},{l:"Followed up",n:1},{l:"Rate",n:1},{l:"Connected",n:1},{l:"Meetings",n:1},{l:"Not followed up",n:1},{l:"Median hrs",n:1},{l:"Unqualified",n:1}],
+   [...g.entries()].map(([o,v])=>{const a=stats(v);return[o,n(a.rn),n(a.fu),r(a.fu,a.rn),n(a.conn),n(a.mtg),n(a.rn-a.fu),n(a.med),n(a.unq)];}),{k:1});
   const fm=new Map();L.forEach(p=>formsOf(p).forEach(f=>{if(!fm.has(f))fm.set(f,[]);fm.get(f).push(p);}));
-  table("tForm",[{l:"Form"},{l:"Workable leads",n:1},{l:"Followed up",n:1},{l:"Rate",n:1},{l:"Meetings",n:1},{l:"Not followed up",n:1},{l:"Unqualified",n:1},{l:"Unassigned",n:1}],
-   [...fm.entries()].map(([f,v])=>{const a=stats(v);return[f,n(a.rn),n(a.fu),r(a.fu,a.rn),n(a.mtg),n(a.rn-a.fu),n(a.unq),n(v.filter(p=>!p.respId).length)];}),{k:1});
+  table("tForm",[{l:"Form"},{l:"Workable leads",n:1},{l:"Followed up",n:1},{l:"Rate",n:1},{l:"Meetings",n:1},{l:"Not followed up",n:1},{l:"Unassigned",n:1},{l:"Unqualified",n:1}],
+   [...fm.entries()].map(([f,v])=>{const a=stats(v);return[f,n(a.rn),n(a.fu),r(a.fu,a.rn),n(a.mtg),n(a.rn-a.fu),n(v.filter(p=>!p.respId).length),n(a.unq)];}),{k:1});
   // The All inbounds table hides anyone flagged Unqualified (Team view only; the SDR view list and the totals above still include them).
   const rows=L.filter(p=>!p.unq&&(!$("onlyNot").checked||!p.confirmed));
   const unqHidden=L.filter(p=>p.unq).length;
   $("cnt").textContent=fmt(rows.length)+" inbounds"+(unqHidden?` · ${fmt(unqHidden)} unqualified hidden`:"");
-  CSVDATA=table("tAll",[{l:"Submitted"},{l:"Name"},{l:"Title"},{l:"Company"},{l:"Form(s)"},{l:"Owner"},{l:"Followed up by"},{l:"Follow-up"},{l:"Unqualified"},{l:"Unqualified reason"},{l:"Unqualified by"},{l:"First follow-up (PT)"},{l:"Hrs to follow-up",n:1},{l:"Meeting booked for (PT)"},{l:"Days since submitted",n:1},{l:"Salesforce"}],
-   rows.map(p=>[p.date,p.name,p.rec?.title||p.events.map(e=>e.f.title).find(Boolean)||"",p.company,formsOf(p).join("; "),p.resp,p.followedBy?ownerName(p.followedBy):"",{h:pill(p.fu),s:FU_ORDER.indexOf(p.fu),c:LABEL[p.fu]},p.unq?"Yes":"",p.unq?(p.unqReason||""):"",p.unq?(p.unqBy||""):"",
+  CSVDATA=table("tAll",[{l:"Submitted"},{l:"Salesforce"},{l:"Name"},{l:"Title"},{l:"Company"},{l:"Form(s)"},{l:"Owner"},{l:"Followed up by"},{l:"Follow-up"},{l:"First follow-up (PT)"},{l:"Hrs to follow-up",n:1},{l:"Meeting booked for (PT)"},{l:"Days since submitted",n:1},{l:"Unqualified"},{l:"Unqualified reason"},{l:"Unqualified by"}],
+   rows.map(p=>[p.date,p.recId?{h:`<a href="${SF}${p.type}/${p.recId}/view" target="_blank">Open ${p.type}</a>`,s:p.recId,c:`${SF}${p.type}/${p.recId}/view`}:"—",p.name,p.rec?.title||p.events.map(e=>e.f.title).find(Boolean)||"",p.company,formsOf(p).join("; "),p.resp,p.followedBy?ownerName(p.followedBy):"",{h:pill(p.fu),s:FU_ORDER.indexOf(p.fu),c:LABEL[p.fu]},
      p.first?ptDT(p.first.t):"",p.first?(p.hrs==null?{h:"Unknown",s:-1,c:"Unknown"}:n(p.hrs)):{h:"—",s:-2,c:""},p.meetFirst?{h:esc(ptDT(p.meetFirst.start)),s:+p.meetFirst.start,c:ptDT(p.meetFirst.start)}:{h:"",s:0,c:""},n(age(p)),
-     p.recId?{h:`<a href="${SF}${p.type}/${p.recId}/view" target="_blank">Open ${p.type}</a>`,s:p.recId,c:`${SF}${p.type}/${p.recId}/view`}:"—"]),{k:0,d:-1});
-  CSVDATA={cols:["Submitted","Name","Title","Company","Form(s)","Owner","Followed up by","Follow-up","Unqualified","Unqualified reason","Unqualified by","First follow-up (PT)","Hrs to follow-up","Meeting booked for (PT)","Days since submitted","Salesforce"],rows:CSVDATA};
+     p.unq?"Yes":"",p.unq?(p.unqReason||""):"",p.unq?(p.unqBy||""):""]),{k:0,d:-1});
+  CSVDATA={cols:["Submitted","Salesforce","Name","Title","Company","Form(s)","Owner","Followed up by","Follow-up","First follow-up (PT)","Hrs to follow-up","Meeting booked for (PT)","Days since submitted","Unqualified","Unqualified reason","Unqualified by"],rows:CSVDATA};
   renderSDR();
 }
 // ---------- SDR view (tab) ----------
