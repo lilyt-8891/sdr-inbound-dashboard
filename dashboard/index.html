@@ -63,7 +63,7 @@ details.card summary{cursor:pointer}
    <div class="card hero" id="hSla"></div>
    <div class="card hero" id="hNeed"></div>
   </div>
-  <div class="card"><h3>Funnel</h3><div class="note">Percentages are of workable inbounds (inbounds minus unqualified).</div><div id="funnel"></div></div>
+  <div class="card"><h3>Funnel</h3><div class="note">Workable leads = inbounds minus unqualified. Percentages are of workable leads.</div><div id="funnel"></div></div>
   <div class="card"><h3>Inbounds</h3><div class="note">Every inbound matching the filters above, with its status (same as the Team view). Leads that still need follow-up are listed first, oldest first; red = waiting more than 24 hours. Use the Status filter at the top to narrow the list.</div>
    <div class="tools"><button class="btn" id="csvS">Export CSV</button><span class="muted" id="cntS"></span></div>
    <div class="tw" id="tNeed"></div></div>
@@ -84,6 +84,7 @@ details.card summary{cursor:pointer}
   <div class="tools"><label class="tog"><input type="checkbox" id="onlyNot">Show only not followed up</label><button class="btn" id="csv">Export CSV</button><span class="muted" id="cnt"></span></div>
   <div class="tw" id="tAll"></div></div>
  <div class="card foot"><b>How to read this</b><br>
+  <b>Workable leads</b> = inbounds minus unqualified; the headline number and the By owner / By form counts use this.<br>
   <b>Inbound</b> = one person submitting one or more Sales-Intent forms on a given day (duplicates, tests and internal submissions removed).<br>
   The outcomes are a waterfall: every <b>Meeting scheduled</b> also counts as <b>Connected</b>, and every Connected also counts as <b>Followed up</b>.<br>
   <b>Followed up</b> = any outreach logged in Salesforce after the submission: an outbound call (any result), a manual sales email, an Outreach sequence email, or a booked meeting.<br>
@@ -512,7 +513,7 @@ const r=(a,b)=>({h:pct(a,b),s:b?a/b:-1});
 function stats(L){const hrs=L.map(p=>p.hrs).filter(h=>h!=null);return{n:L.length,fu:L.filter(p=>p.confirmed).length,conn:L.filter(p=>p.fu==="Connected"||p.fu==="Meeting Scheduled").length,mtg:L.filter(p=>p.fu==="Meeting Scheduled").length,seq:L.filter(p=>p.fu==="Automated Sequence Email Only").length,none:L.filter(p=>p.fu==="No Sales Activity").length,unq:L.filter(p=>p.fu==="Unqualified").length,rn:L.length-L.filter(p=>p.fu==="Unqualified").length,med:median(hrs),w24:hrs.filter(h=>h<=24).length,ex:hrs.length};}
 function render(){ if(!S.pds) return; const L=filtered(); const A=stats(L);
   $("kpis").innerHTML=[
-   ["Inbound leads",fmt(A.n),`Unique people per day · ${fmt(A.rn)} after unqualified`,1],
+   ["Workable leads",fmt(A.rn),`Unique people per day, excluding ${fmt(A.unq)} unqualified`,1],
    ["Followed up",fmt(A.fu),`${pct(A.fu,A.rn)} · any call, email or meeting`,1],
    ["Connected",fmt(A.conn),`${pct(A.conn,A.rn)} · reached the person`,1],
    ["Meeting scheduled",fmt(A.mtg),`${pct(A.mtg,A.rn)} · meeting booked after the form`,1],
@@ -521,11 +522,11 @@ function render(){ if(!S.pds) return; const L=filtered(); const A=stats(L);
    ["Median hrs to follow-up",A.med==null?"—":A.med.toFixed(1),`${pct(A.w24,A.ex)} within 24h (exact-time inbounds)`]
   ].map(([l,v,s,p])=>`<div class="kpi ${p?"pri":""}"><div class="l">${l}</div><div class="v">${v}</div><div class="n">${s}</div></div>`).join("");
   const g=new Map();L.forEach(p=>{const k=p.resp;if(!g.has(k))g.set(k,[]);g.get(k).push(p);});
-  table("tOwn",[{l:"Owner"},{l:"Inbounds",n:1},{l:"Followed up",n:1},{l:"Rate",n:1},{l:"Connected",n:1},{l:"Meetings",n:1},{l:"Not followed up",n:1},{l:"Unqualified",n:1},{l:"Median hrs",n:1}],
-   [...g.entries()].map(([o,v])=>{const a=stats(v);return[o,n(a.n),n(a.fu),r(a.fu,a.rn),n(a.conn),n(a.mtg),n(a.rn-a.fu),n(a.unq),n(a.med)];}),{k:1});
+  table("tOwn",[{l:"Owner"},{l:"Workable leads",n:1},{l:"Followed up",n:1},{l:"Rate",n:1},{l:"Connected",n:1},{l:"Meetings",n:1},{l:"Not followed up",n:1},{l:"Unqualified",n:1},{l:"Median hrs",n:1}],
+   [...g.entries()].map(([o,v])=>{const a=stats(v);return[o,n(a.rn),n(a.fu),r(a.fu,a.rn),n(a.conn),n(a.mtg),n(a.rn-a.fu),n(a.unq),n(a.med)];}),{k:1});
   const fm=new Map();L.forEach(p=>formsOf(p).forEach(f=>{if(!fm.has(f))fm.set(f,[]);fm.get(f).push(p);}));
-  table("tForm",[{l:"Form"},{l:"Inbounds",n:1},{l:"Followed up",n:1},{l:"Rate",n:1},{l:"Meetings",n:1},{l:"Not followed up",n:1},{l:"Unqualified",n:1},{l:"Unassigned",n:1}],
-   [...fm.entries()].map(([f,v])=>{const a=stats(v);return[f,n(a.n),n(a.fu),r(a.fu,a.rn),n(a.mtg),n(a.rn-a.fu),n(a.unq),n(v.filter(p=>!p.respId).length)];}),{k:1});
+  table("tForm",[{l:"Form"},{l:"Workable leads",n:1},{l:"Followed up",n:1},{l:"Rate",n:1},{l:"Meetings",n:1},{l:"Not followed up",n:1},{l:"Unqualified",n:1},{l:"Unassigned",n:1}],
+   [...fm.entries()].map(([f,v])=>{const a=stats(v);return[f,n(a.rn),n(a.fu),r(a.fu,a.rn),n(a.mtg),n(a.rn-a.fu),n(a.unq),n(v.filter(p=>!p.respId).length)];}),{k:1});
   // The All inbounds table hides anyone flagged Unqualified (Team view only; the SDR view list and the totals above still include them).
   const rows=L.filter(p=>!p.unq&&(!$("onlyNot").checked||!p.confirmed));
   const unqHidden=L.filter(p=>p.unq).length;
@@ -576,8 +577,8 @@ function renderSDR(){
    <div class="big ${N.length?"bad":"good"}">${fmt(N.length)}</div>
    <div class="sm">Workable inbounds with no call, email or meeting logged yet${late?` · <span class="late">${fmt(late)} waiting more than ${SLA_HRS} hrs</span>`:""}</div>
    ${SC==="all"&&chips?`<div class="chips">${chips}</div>`:""}`;
-  const steps=[["Inbound leads",A.n,null],["Workable",A.rn,A.rn],["Followed up",A.fu,A.rn],["Connected",A.conn,A.rn],["Meeting scheduled",A.mtg,A.rn]];
-  $("funnel").innerHTML=steps.map(([l,v,base])=>`<div class="fn"><div>${l}</div><div class="bw"><div style="width:${A.n?Math.round(100*v/A.n):0}%"></div></div><div class="v">${fmt(v)} <span>${base==null?"":pct(v,base)}</span></div></div>`).join("")+(A.unq?`<div class="muted" style="font-size:11.5px;margin-top:4px">${fmt(A.unq)} unqualified removed between Inbound leads and Workable.</div>`:"");
+  const steps=[["Workable leads",A.rn,A.rn],["Followed up",A.fu,A.rn],["Connected",A.conn,A.rn],["Meeting scheduled",A.mtg,A.rn]];
+  $("funnel").innerHTML=steps.map(([l,v,base])=>`<div class="fn"><div>${l}</div><div class="bw"><div style="width:${A.rn?Math.round(100*v/A.rn):0}%"></div></div><div class="v">${fmt(v)} <span>${base==null?"":pct(v,base)}</span></div></div>`).join("")+(A.unq?`<div class="muted" style="font-size:11.5px;margin-top:4px">${fmt(A.unq)} unqualified inbounds are not included.</div>`:"");
   $("cntS").textContent=`${fmt(N.length)} to follow up · ${fmt(L.length)} inbounds shown`;
   // Every inbound stays in the list (so a lead doesn't vanish once it's worked or marked unqualified).
   // "Waiting" only applies to leads that still need follow-up; those sort first, oldest first. The rest follow, newest first.
@@ -589,12 +590,12 @@ function renderSDR(){
       p.recId?{h:`<a href="${SF}${p.type}/${p.recId}/view" target="_blank">Open ${p.type}</a>`,s:p.recId,c:`${SF}${p.type}/${p.recId}/view`}:"—"];}),{k:0,d:-1});
   CSVS={cols:["Waiting","Status","Name","Title","Company","Form(s)","Owner","Submitted (PT)","Salesforce"],rows:CSVS};
   const g=new Map(); L.forEach(p=>{if(!g.has(p.resp))g.set(p.resp,[]);g.get(p.resp).push(p);});
-  table("tOwnS",[{l:"Owner"},{l:"Needs follow-up",n:1},{l:`% within ${SLA_HRS}h`,n:1},{l:"% followed up",n:1},{l:"Meetings",n:1},{l:"Inbounds",n:1},{l:"Median hrs",n:1}],
+  table("tOwnS",[{l:"Owner"},{l:"Needs follow-up",n:1},{l:`% within ${SLA_HRS}h`,n:1},{l:"% followed up",n:1},{l:"Meetings",n:1},{l:"Workable leads",n:1},{l:"Median hrs",n:1}],
    [...g.entries()].map(([o,v])=>{const a=stats(v), sv=sla(v); const hh=v.filter(workable).map(p=>p.hrs).filter(h=>h!=null);
-     return[o,n(v.filter(needs).length),{h:`<span class="${slaCls(sv.rate)}">${sv.rate==null?"—":(sv.rate*100).toFixed(1)+"%"}</span>`,s:sv.rate??-1},r(a.fu,a.rn),n(a.mtg),n(a.n),n(median(hh))];}),{k:1});
+     return[o,n(v.filter(needs).length),{h:`<span class="${slaCls(sv.rate)}">${sv.rate==null?"—":(sv.rate*100).toFixed(1)+"%"}</span>`,s:sv.rate??-1},r(a.fu,a.rn),n(a.mtg),n(a.rn),n(median(hh))];}),{k:1});
   const fm=new Map(); L.forEach(p=>formsOf(p).forEach(f=>{if(!fm.has(f))fm.set(f,[]);fm.get(f).push(p);}));
-  table("tFormS",[{l:"Form"},{l:"Inbounds",n:1},{l:"Needs follow-up",n:1},{l:`% within ${SLA_HRS}h`,n:1},{l:"% followed up",n:1},{l:"Meetings",n:1},{l:"Unqualified",n:1}],
-   [...fm.entries()].map(([f,v])=>{const a=stats(v), sv=sla(v); return[f,n(a.n),n(v.filter(needs).length),{h:`<span class="${slaCls(sv.rate)}">${sv.rate==null?"—":(sv.rate*100).toFixed(1)+"%"}</span>`,s:sv.rate??-1},r(a.fu,a.rn),n(a.mtg),n(a.unq)];}),{k:1});
+  table("tFormS",[{l:"Form"},{l:"Workable leads",n:1},{l:"Needs follow-up",n:1},{l:`% within ${SLA_HRS}h`,n:1},{l:"% followed up",n:1},{l:"Meetings",n:1},{l:"Unqualified",n:1}],
+   [...fm.entries()].map(([f,v])=>{const a=stats(v), sv=sla(v); return[f,n(a.rn),n(v.filter(needs).length),{h:`<span class="${slaCls(sv.rate)}">${sv.rate==null?"—":(sv.rate*100).toFixed(1)+"%"}</span>`,s:sv.rate??-1},r(a.fu,a.rn),n(a.mtg),n(a.unq)];}),{k:1});
 }
 $("csvS").onclick=()=>{if(!CSVS)return;const c=v=>'"'+String(v?.c??v?.h??v??"").replace(/<[^>]+>/g,"").replace(/"/g,'""')+'"';
   const txt=[CSVS.cols.map(c).join(","),...CSVS.rows.map(r=>r.map(c).join(","))].join("\n");
